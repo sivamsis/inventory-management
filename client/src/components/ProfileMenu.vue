@@ -1,9 +1,11 @@
 <template>
-  <div class="profile-menu">
+  <div class="profile-menu" :class="{ compact }">
     <button
       class="profile-button"
       @click="toggleDropdown"
       @blur="handleBlur"
+      aria-haspopup="menu"
+      :aria-expanded="isDropdownOpen"
     >
       <div class="avatar">
         {{ getInitials(currentUser.name) }}
@@ -77,6 +79,10 @@
 import { ref, computed } from 'vue'
 import { useAuth } from '../composables/useAuth'
 import { useI18n } from '../composables/useI18n'
+
+defineProps({
+  compact: { type: Boolean, default: false }
+})
 
 const { currentUser, logout, getInitials } = useAuth()
 const { t } = useI18n()
@@ -169,9 +175,10 @@ const handleLogout = () => {
 
 .dropdown-menu {
   position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
   min-width: 280px;
+  max-width: calc(100vw - 1.5rem);
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -277,5 +284,24 @@ const handleLogout = () => {
   border-radius: 12px;
   min-width: 20px;
   text-align: center;
+}
+
+.compact .profile-button {
+  width: 100%;
+  justify-content: center;
+  padding: 0.5rem;
+}
+
+.compact .profile-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.compact .chevron {
+  display: none;
 }
 </style>

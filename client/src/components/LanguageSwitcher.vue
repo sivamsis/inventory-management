@@ -1,9 +1,12 @@
 <template>
-  <div class="language-switcher">
+  <div class="language-switcher" :class="{ compact }">
     <button
       class="language-button"
       @click="toggleDropdown"
       @blur="handleBlur"
+      :aria-label="localeName"
+      aria-haspopup="menu"
+      :aria-expanded="isDropdownOpen"
     >
       <svg
         width="20"
@@ -11,6 +14,7 @@
         viewBox="0 0 20 20"
         fill="none"
         class="globe-icon"
+        aria-hidden="true"
       >
         <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5"/>
         <path d="M3 10H17" stroke="currentColor" stroke-width="1.5"/>
@@ -20,6 +24,7 @@
       <span class="language-label">{{ localeName }}</span>
       <svg
         class="chevron"
+        aria-hidden="true"
         :class="{ 'chevron-open': isDropdownOpen }"
         width="16"
         height="16"
@@ -57,6 +62,10 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from '../composables/useI18n'
+
+defineProps({
+  compact: { type: Boolean, default: false }
+})
 
 const { currentLocale, setLocale, availableLocales, localeName } = useI18n()
 
@@ -134,8 +143,8 @@ const selectLanguage = (locale) => {
 
 .dropdown-menu {
   position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
   min-width: 160px;
   background: white;
   border: 1px solid #e2e8f0;
@@ -179,5 +188,24 @@ const selectLanguage = (locale) => {
 .check-icon {
   color: #2563eb;
   flex-shrink: 0;
+}
+
+.compact .language-button {
+  width: 100%;
+  justify-content: center;
+  padding: 0.5rem;
+}
+
+.compact .language-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.compact .chevron {
+  display: none;
 }
 </style>
