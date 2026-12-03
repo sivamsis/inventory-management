@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture - Factory Inventory Management</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --blue:#2563eb; --green:#16a34a; --amber:#d97706; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  header { background:var(--ink); color:#fff; padding:36px 24px; }
+  header h1 { margin:0 0 6px; font-size:26px; font-weight:600; }
+  header p { margin:0; color:#cbd5e1; }
+  main { max-width:1040px; margin:0 auto; padding:32px 24px 64px; }
+  h2 { font-size:18px; margin:40px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px 20px; }
+  .grid { display:grid; gap:16px; }
+  .g3 { grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
+  .card h3 { margin:0 0 4px; font-size:15px; }
+  .card .sub { color:var(--muted); font-size:13px; margin-bottom:10px; }
+  ul { margin:0; padding-left:18px; font-size:14px; }
+  li { margin:3px 0; }
+  code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  .tier { border-left:4px solid var(--blue); }
+  .tier.api { border-left-color:var(--green); }
+  .tier.data { border-left-color:var(--amber); }
+  .arrow { text-align:center; color:var(--muted); font-size:13px; padding:8px 0; }
+  .arrow b { color:var(--ink); }
+  table { width:100%; border-collapse:collapse; font-size:14px; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  th,td { text-align:left; padding:9px 14px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f5f9; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  tr:last-child td { border-bottom:none; }
+  .flow { counter-reset:s; list-style:none; padding:0; }
+  .flow li { counter-increment:s; position:relative; padding:12px 16px 12px 52px; margin:0 0 10px; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  .flow li::before { content:counter(s); position:absolute; left:16px; top:12px; width:24px; height:24px; border-radius:50%; background:var(--ink); color:#fff; text-align:center; font-size:12px; line-height:24px; }
+  .note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:14px 18px; font-size:14px; }
+  footer { color:var(--muted); font-size:12px; margin-top:40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Factory Inventory Management System</h1>
+  <p>Architecture overview: system layers, tech stack, and data flow</p>
+</header>
+<main>
+
+<h2>System Architecture</h2>
+<div class="card tier">
+  <h3>Frontend: Vue 3 SPA <span style="font-weight:400;color:var(--muted)">(localhost:3000)</span></h3>
+  <div class="sub">Vite dev server, Composition API, Vue Router</div>
+  <ul>
+    <li><b>Views</b> (<code>client/src/views</code>): Dashboard, Inventory, Orders, Demand, Spending, Reports. Backlog is a component embedded in the dashboard.</li>
+    <li><b>Components</b>: FilterBar, detail modals (backlog, cost, inventory, product), profile menu, language switcher.</li>
+    <li><b>Composables</b>: <code>useFilters</code> (shared filter state), <code>useAuth</code>, <code>useI18n</code> (en/ja, persisted in localStorage).</li>
+    <li><b>API client</b> (<code>api.js</code>): axios wrapper that builds query strings and skips filters set to <code>all</code>.</li>
+  </ul>
+</div>
+<div class="arrow">&#8595; <b>HTTP / JSON</b> over REST, CORS open to all origins &#8595;</div>
+<div class="card tier api">
+  <h3>Backend: FastAPI <span style="font-weight:400;color:var(--muted)">(localhost:8001)</span></h3>
+  <div class="sub">Single module <code>server/main.py</code> (about 300 lines), served by uvicorn</div>
+  <ul>
+    <li><b>Routes</b>: inventory, orders, demand, backlog, dashboard summary, spending, reports.</li>
+    <li><b>Filtering</b>: <code>apply_filters()</code> (warehouse, category, status) and <code>filter_by_month()</code> (month or quarter via <code>QUARTER_MAP</code>).</li>
+    <li><b>Validation</b>: Pydantic response models (InventoryItem, Order, DemandForecast, BacklogItem, PurchaseOrder).</li>
+    <li>Auto-generated API docs at <code>/docs</code>.</li>
+  </ul>
+</div>
+<div class="arrow">&#8595; <b>import at startup</b> (<code>mock_data.py</code>) &#8595;</div>
+<div class="card tier data">
+  <h3>Data: in-memory mock data</h3>
+  <div class="sub">No database. JSON files are loaded once into Python lists and dicts; changes are lost on restart.</div>
+  <ul>
+    <li><code>server/data/</code>: inventory, orders, demand_forecasts, backlog_items, purchase_orders, spending, transactions (JSON).</li>
+    <li><code>generate_data.py</code> can regenerate the sample data.</li>
+  </ul>
+</div>
+
+<h2>Tech Stack</h2>
+<div class="grid g3">
+  <div class="card"><h3>Frontend</h3><div class="sub">client/</div>
+    <ul><li>Vue 3.4+ (Composition API)</li><li>Vue Router 4</li><li>Axios</li><li>Vite 8 + @vitejs/plugin-vue</li><li>Custom SVG charts, CSS Grid</li><li>Node 20.19+ or 22.12+</li></ul></div>
+  <div class="card"><h3>Backend</h3><div class="sub">server/</div>
+    <ul><li>Python 3.11+</li><li>FastAPI</li><li>Pydantic 2</li><li>Uvicorn</li><li>uv for dependency management</li></ul></div>
+  <div class="card"><h3>Testing and tooling</h3><div class="sub">tests/, scripts/</div>
+    <ul><li>pytest, pytest-asyncio, pytest-cov</li><li>FastAPI TestClient (httpx)</li><li>Backend tests: dashboard, inventory, misc endpoints</li><li><code>scripts/start.sh</code> and <code>stop.sh</code></li><li>GitHub and Playwright MCP (<code>.mcp.json</code>)</li></ul></div>
+</div>
+
+<h2>API Endpoints</h2>
+<table>
+  <tr><th>Endpoint</th><th>Filters</th><th>Purpose</th></tr>
+  <tr><td><code>GET /api/inventory</code>, <code>/{id}</code></td><td>warehouse, category</td><td>Stock levels, reorder points, unit cost</td></tr>
+  <tr><td><code>GET /api/orders</code>, <code>/{id}</code></td><td>warehouse, category, status, month</td><td>Customer orders</td></tr>
+  <tr><td><code>GET /api/dashboard/summary</code></td><td>all four</td><td>Inventory value, low-stock count, pending orders, backlog count</td></tr>
+  <tr><td><code>GET /api/demand</code></td><td>none</td><td>Demand forecasts</td></tr>
+  <tr><td><code>GET /api/backlog</code></td><td>none</td><td>Backlog items, flagged with <code>has_purchase_order</code></td></tr>
+  <tr><td><code>GET /api/spending/*</code></td><td>none</td><td>Summary, monthly, categories, transactions</td></tr>
+  <tr><td><code>GET /api/reports/*</code></td><td>none</td><td>Quarterly reports, monthly trends</td></tr>
+</table>
+
+<h2>Data Flow</h2>
+<ol class="flow">
+  <li><b>Startup.</b> <code>mock_data.py</code> reads every JSON file in <code>server/data/</code> into module-level lists.</li>
+  <li><b>User sets filters.</b> FilterBar updates the shared state in <code>useFilters</code> (time period, warehouse, category, order status).</li>
+  <li><b>View calls the API client.</b> <code>api.js</code> builds the query string, leaving out any filter set to <code>all</code>.</li>
+  <li><b>FastAPI filters in memory.</b> The route applies <code>apply_filters()</code> and <code>filter_by_month()</code> to the lists, then computes aggregates if needed.</li>
+  <li><b>Pydantic validates the response</b> and FastAPI returns JSON.</li>
+  <li><b>Vue renders.</b> Raw responses sit in refs (<code>allOrders</code>, <code>inventoryItems</code>). Computed properties derive the KPIs, tables and SVG charts.</li>
+</ol>
+
+<h2>Observations</h2>
+<div class="note">
+  <b>Frontend and backend are out of sync on writes.</b> <code>api.js</code> sends <code>POST /api/tasks</code> and <code>POST /api/purchase-orders</code>, and has a purchase-order lookup by backlog item. <code>main.py</code> defines only GET routes, though it has a <code>CreatePurchaseOrderRequest</code> model. Those calls will return 404 until the endpoints are added.
+  <br><br>
+  Other things to know: the API base URL is hardcoded to <code>http://localhost:8001/api</code>, CORS allows every origin, and there is no authentication. This is suitable for local demos only.
+</div>
+
+<footer>Generated from the repository source. File: docs/architecture.html</footer>
+</main>
+</body>
+</html>
